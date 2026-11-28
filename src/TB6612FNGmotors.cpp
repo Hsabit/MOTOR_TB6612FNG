@@ -1,11 +1,7 @@
 //
 // Created by federicomaniglio on 12/12/25.
 //
-// 01/06/2026 - Refactoring: rimosse le variabili legacy dei canali PWM per compatibilità con le API ESP32 V3.0+.
-// 
-// 01/06/2026 - Refactoring: sostituiti le funzioni rimosse ledcSetup e ledcAttachPin con ledcAttach per la compatibilità con le API ESP32 V3.0+
-//
-// 01/06/2026 - Refactoring: Rimosso il metodo superfluo nel costruttore per i motori in seguito alla rimozione delle variabili legacy
+// Maintanance takeover on 28/11/26. New library maintaner: Hsabit
 //
 #include <Arduino.h>
 
@@ -16,83 +12,109 @@ void TB6612FNGmotors::initializePins() const {
     pinMode(AIN2, OUTPUT);
     pinMode(BIN1, OUTPUT);
     pinMode(BIN2, OUTPUT);
-    pinMode(STBY, OUTPUT);
-}
-
-void TB6612FNGmotors::initializePWM() const {
-    // Nuova configurazione PWM per ESP32 V3.0+ PWM (ledcSetup e ledcAttachPin sono riuniti in ledcAttach)
-    ledcAttach(PWMA, PWM_FREQ, PWM_RESOLUTION);
-    ledcAttach(PWMB, PWM_FREQ, PWM_RESOLUTION);
+    if (STBY != -1) pinMode(STBY, OUTPUT);
+    #if defined(ESP32)
+        // PWM configuration for ESP32 V3.0+ PWM
+        ledcAttach(PWMA, PWM_FREQ, PWM_RESOLUTION);
+        ledcAttach(PWMB, PWM_FREQ, PWM_RESOLUTION);
+    #else
+        pinMode(PWMA, OUTPUT);
+        pinMode(PWMB, OUTPUT);
+    #endif
 }
 
 // Costruttore di default
-TB6612FNGmotors::TB6612FNGmotors() {
-    initializePWM();
+TB6612FNGmotors::TB6612FNGmotors()
+    : STBY(4) { // Default to pin 4 or GPIO 4
     initializePins();
 }
 
 // Costruttore senza STBY
 TB6612FNGmotors::TB6612FNGmotors(const int ain1, const int ain2, const int pwma,
                                  const int bin1, const int bin2, const int pwmb)
-    : AIN1(ain1), AIN2(ain2), PWMA(pwma), BIN1(bin1), BIN2(bin2), PWMB(pwmb) {
-    initializePWM();
+    : AIN1(ain1), AIN2(ain2), PWMA(pwma),
+      BIN1(bin1), BIN2(bin2), PWMB(pwmb) {
     initializePins();
 }
 
 // Costruttore avanzato con configurazione PWM personalizzata
-TB6612FNGmotors::TB6612FNGmotors(const int pin_stby, const int ain1, const int ain2, const int pwma,
+TB6612FNGmotors::TB6612FNGmotors(const int pin_stby, 
+                                 const int ain1, const int ain2, const int pwma,
                                  const int bin1, const int bin2, const int pwmb,
                                  const uint32_t pwm_freq, const uint8_t pwm_resolution)
-    : STBY(pin_stby), AIN1(ain1), AIN2(ain2), PWMA(pwma), BIN1(bin1), BIN2(bin2), PWMB(pwmb),
-      PWM_FREQ(pwm_freq), PWM_RESOLUTION(pwm_resolution) {
-    initializePWM();
+    : STBY(pin_stby),
+      AIN1(ain1), AIN2(ain2), PWMA(pwma),
+      BIN1(bin1), BIN2(bin2), PWMB(pwmb),
+      PWM_FREQ(pwm_freq), PWM_RESOLUTION(pwm_resolution), PWM_MAX_VALUE((1 << pwm_resolution) - 1) {
     initializePins();
 }
 
 void TB6612FNGmotors::enableDriver() const {
-    digitalWrite(STBY, HIGH);
+    if (STBY != -1) digitalWrite(STBY, HIGH);
 }
 
 void TB6612FNGmotors::disableDriver() const {
-    digitalWrite(STBY, LOW);
+    if (STBY != -1) digitalWrite(STBY, LOW);
 }
 
 void TB6612FNGmotors::stopMotorA() const {
     digitalWrite(AIN1, LOW);
     digitalWrite(AIN2, LOW);
-    ledcWrite(PWMA, 0);
+    #if defined(ESP32)
+        ledcWrite(PWMA, 0);
+    #else
+        analogWrite(PWMA, 0);
+    #endif
 }
 
 void TB6612FNGmotors::stopMotorB() const {
     digitalWrite(BIN1, LOW);
     digitalWrite(BIN2, LOW);
-    ledcWrite(PWMB, 0);
+    #if defined(ESP32)
+        ledcWrite(PWMB, 0);
+    #else
+        analogWrite(PWMB, 0);
+    #endif
 }
 
-void TB6612FNGmotors::forwardMotorA(const uint8_t motorPowerPWM) const {
-    digitalWrite(STBY, HIGH);
+void TB6612FNGmotors::forwardMotorA(const uint32_t motorPowerPWM) const {
     digitalWrite(AIN1, HIGH);
     digitalWrite(AIN2, LOW);
-    ledcWrite(PWMA, motorPowerPWM);
+    #if defined(ESP32)
+        ledcWrite(PWMA, motorPowerPWM);
+    #else
+        analogWrite(PWMA, motorPowerPWM);
+    #endif
 }
 
-void TB6612FNGmotors::backwardMotorA(const uint8_t motorPowerPWM) const {
+void TB6612FNGmotors::backwardMotorA(const uint32_t motorPowerPWM) const {
     digitalWrite(AIN1, LOW);
     digitalWrite(AIN2, HIGH);
-    ledcWrite(PWMA, motorPowerPWM); // velocita: 0-255
+    #if defined(ESP32)
+        ledcWrite(PWMA, motorPowerPWM);
+    #else
+        analogWrite(PWMA, motorPowerPWM);
+    #endif
 }
 
-void TB6612FNGmotors::forwardMotorB(const uint8_t motorPowerPWM) const {
-    digitalWrite(STBY, HIGH);
+void TB6612FNGmotors::forwardMotorB(const uint32_t motorPowerPWM) const {
     digitalWrite(BIN1, HIGH);
     digitalWrite(BIN2, LOW);
-    ledcWrite(PWMB, motorPowerPWM);
+    #if defined(ESP32)
+        ledcWrite(PWMB, motorPowerPWM);
+    #else
+        analogWrite(PWMB, motorPowerPWM);
+    #endif
 }
 
-void TB6612FNGmotors::backwardMotorB(const uint8_t motorPowerPWM) const {
+void TB6612FNGmotors::backwardMotorB(const uint32_t motorPowerPWM) const {
     digitalWrite(BIN1, LOW);
     digitalWrite(BIN2, HIGH);
-    ledcWrite(PWMB, motorPowerPWM); // velocita: 0-255
+    #if defined(ESP32)
+        ledcWrite(PWMB, motorPowerPWM);
+    #else
+        analogWrite(PWMB, motorPowerPWM);
+    #endif
 }
 
 void TB6612FNGmotors::stopMotors() const {
@@ -100,7 +122,7 @@ void TB6612FNGmotors::stopMotors() const {
     this->stopMotorB();
 }
 
-void TB6612FNGmotors::forwardMotors(const uint8_t motorPowerPWM, const bool oppositePolarity) const {
+void TB6612FNGmotors::forwardMotors(const uint32_t motorPowerPWM, const bool oppositePolarity) const {
     if (oppositePolarity) {
         this->backwardMotorA(motorPowerPWM);
         this->forwardMotorB(motorPowerPWM);
@@ -110,7 +132,7 @@ void TB6612FNGmotors::forwardMotors(const uint8_t motorPowerPWM, const bool oppo
     }
 }
 
-void TB6612FNGmotors::backwardMotors(uint8_t motorPowerPWM, bool oppositePolarity) const {
+void TB6612FNGmotors::backwardMotors(uint32_t motorPowerPWM, bool oppositePolarity) const {
     if (oppositePolarity) {
         this->backwardMotorB(motorPowerPWM);
         this->forwardMotorA(motorPowerPWM);
@@ -123,12 +145,20 @@ void TB6612FNGmotors::backwardMotors(uint8_t motorPowerPWM, bool oppositePolarit
 void TB6612FNGmotors::motorBrake_A() const {
     digitalWrite(AIN1, HIGH);
     digitalWrite(AIN2, HIGH);
-    ledcWrite(PWMA, 255);
+    #if defined(ESP32)
+        ledcWrite(PWMA, PWM_MAX_VALUE);
+    #else
+        analogWrite(PWMA, PWM_MAX_VALUE);
+    #endif
 }
 void TB6612FNGmotors::motorBrake_B() const {
     digitalWrite(BIN1, HIGH);
     digitalWrite(BIN2, HIGH);
-    ledcWrite(PWMB, 255);
+    #if defined(ESP32)
+        ledcWrite(PWMB, PWM_MAX_VALUE);
+    #else
+        analogWrite(PWMB, PWM_MAX_VALUE);
+    #endif
 }
 
 void TB6612FNGmotors::motorBrake() const {

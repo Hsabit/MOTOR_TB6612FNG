@@ -1,10 +1,9 @@
 //
 // Created by federicomaniglio on 12/12/25.
 //
-// 01/06/2026 - Refactoring: rimosse le variabili legacy dei canali PWM per compatibilità con le API ESP32 V3.0+.
+// Maintanance takeover on 28/11/26. New library maintaner: Hsabit
 //
-// 01/06/2026 - Refactoring: Rimosso il metodo superfluo nel costruttore per i motori in seguito alla rimozione delle variabili legacy
-//
+
 
 #ifndef MOTOR_TB6612FNG_TB6612FNGMOTORS_H
 #define MOTOR_TB6612FNG_TB6612FNGMOTORS_H
@@ -13,34 +12,37 @@
 
 class TB6612FNGmotors {
 private:
-    int STBY = 4; // Default GPIO4 - Pin Standby (deve essere HIGH per abilitare il driver)
-    int AIN1 = 14; // Default GPIO14 - Pin controllo direzione motore A
-    int AIN2 = 13; // Default GPIO13 - Pin controllo direzione motore A
-    int PWMA = 12; // Default GPIO12 - Pin PWM per controllo velocità motore A
 
-    // Motore B
-    int BIN1 = 17; // Default GPIO17 - Pin controllo direzione motore B
-    int BIN2 = 18;
-    int PWMB = 16;
+    // These are default values for ESP32 ONLY. Made for convenience for me Hsabit!
+    int STBY = -1; // Default GPIO4 - Standby pin (needs to be set to HIGH to enable the driver) - NEED TO BE SURE IT'S WIRED OR NOT
 
-    // Parametri PWM
-    uint32_t PWM_FREQ = 5000; // 5 KHz - frequenza standard per motori
+    // Motor A
+    int AIN1 = 14; // Default GPIO14 - Motor A direction control pin
+    int AIN2 = 12; // Default GPIO12 - Motor A direction control pin
+    int PWMA = 13; // Default GPIO13 - Motor A speed control pin
+
+    // Motor B
+    int BIN1 = 17; // Default GPIO17 - Motor B direction control pin
+    int BIN2 = 18; // Default GPIO18 - Motor B direction control pin
+    int PWMB = 16; // Default GPIO16 - Motor B speed control pin
+
+    // PWM parameters (ESP32 ONLY)
+    uint32_t PWM_FREQ = 5000; // 5 KHz - standard frequency for motors
     uint8_t PWM_RESOLUTION = 8; // 8 bit (0-255)
+
+    uint32_t PWM_MAX_VALUE = 255;
 
     void initializePins() const;
 
-    void initializePWM() const; // Nuova funzione
-
 public:
-    // Costruttore di default
+    // Default constructor
     TB6612FNGmotors();
 
-    // Costruttore senza STBY
+    // Constructor without STBY
     TB6612FNGmotors(int ain1, int ain2, int pwma, int bin1, int bin2, int pwmb);
 
-    // Costruttore avanzato con configurazione PWM personalizzata
+    // Advanced constructor with STBY pin and optional custom PWM configuration (ESP32 ONLY)
     TB6612FNGmotors(int pin_stby, int ain1, int ain2, int pwma, int bin1, int bin2, int pwmb,
-                    uint8_t pwm_channel_a, uint8_t pwm_channel_b,
                     uint32_t pwm_freq = 5000, uint8_t pwm_resolution = 8);
 
     void enableDriver() const;
@@ -51,19 +53,19 @@ public:
 
     void stopMotorB() const;
 
-    void forwardMotorA(uint8_t motorPowerPWM = 180) const;
+    void forwardMotorA(uint32_t motorPowerPWM = 180) const;
 
-    void backwardMotorA(uint8_t motorPowerPWM = 180) const;
+    void backwardMotorA(uint32_t motorPowerPWM = 180) const;
 
-    void forwardMotorB(uint8_t motorPowerPWM = 180) const;
+    void forwardMotorB(uint32_t motorPowerPWM = 180) const;
 
-    void backwardMotorB(uint8_t motorPowerPWM = 180) const;
+    void backwardMotorB(uint32_t motorPowerPWM = 180) const;
 
     void stopMotors() const;
 
-    void forwardMotors(uint8_t motorPowerPWM = 180, bool oppositePolarity = false) const;
+    void forwardMotors(uint32_t motorPowerPWM = 180, bool oppositePolarity = false) const;
 
-    void backwardMotors(uint8_t motorPowerPWM = 180, bool oppositePolarity = false) const;
+    void backwardMotors(uint32_t motorPowerPWM = 180, bool oppositePolarity = false) const;
 
     void motorBrake_A() const;
 
