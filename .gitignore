@@ -1,2 +1,8 @@
-.pio
-.vscode
+# PlatformIO
+.pio/
+.vscode/
+build/
+.DS_Store
+Thumbs.db
+*.pyc
+*.pyo
