@@ -5,7 +5,7 @@
 //
 #include <Arduino.h>
 
-#include "../include/TB6612FNGmotors.h"
+#include "MOTOR_TB6612FNG.h"
 
 void TB6612FNGmotors::initializePins() const {
     pinMode(AIN1, OUTPUT);
